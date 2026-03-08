@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedTrack — Medication Adherence System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0ede8;
+    --surface: #ffffff;
+    --surface2: #f7f4f0;
+    --border: #e2ddd8;
+    --text: #1a1814;
+    --muted: #8a847c;
+    --accent: #2d6a4f;
+    --accent2: #40916c;
+    --taken: #2d6a4f;
+    --taken-bg: #d8f3dc;
+    --missed: #c1121f;
+    --missed-bg: #ffe4e4;
+    --late: #e07a1a;
+    --late-bg: #fff0d9;
+    --pending: #8a847c;
+    --pending-bg: #f0ede8;
+    --danger: #c1121f;
+    --warning: #e07a1a;
+    --shadow: 0 2px 16px rgba(0,0,0,0.07);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--text);
+    color: #fff;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+  .header-logo span { color: #74c69d; }
+  .header-sub { font-size: 12px; color: #aaa; margin-left: 6px; }
+  .header-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .dark-toggle {
+    background: #333;
+    border: none;
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+  }
+  .dark-toggle:hover { background: #555; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 16px 32px 0;
+    border-bottom: 2px solid var(--border);
+    background: var(--surface);
+  }
+  .tab-btn {
+    padding: 10px 20px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+    border-radius: 6px 6px 0 0;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--bg); }
+  .tab-btn:hover:not(.active) { color: var(--text); background: var(--surface2); }
+
+  /* PAGES */
+  .page { display: none; padding: 28px 32px; max-width: 960px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon { font-size: 20px; }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select, textarea {
+    padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    background: var(--surface2);
+    color: var(--text);
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); background: #fff; }
+  input:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .btn {
+    padding: 11px 24px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-danger { background: var(--missed); color: #fff; }
+  .btn-danger:hover { background: #a00; }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+
+  /* STATUS BADGES */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-taken { background: var(--taken-bg); color: var(--taken); }
+  .badge-missed { background: var(--missed-bg); color: var(--missed); }
+  .badge-late { background: var(--late-bg); color: var(--late); }
+  .badge-pending { background: var(--pending-bg); color: var(--pending); }
+
+  /* METRICS ROW */
+  .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .metric-card.green::before { background: var(--taken); }
+  .metric-card.red::before { background: var(--missed); }
+  .metric-card.orange::before { background: var(--late); }
+  .metric-card.blue::before { background: #457b9d; }
+  .metric-num { font-family: 'DM Serif Display', serif; font-size: 36px; line-height: 1; }
+  .metric-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .metric-pct { font-size: 13px; font-weight: 600; color: var(--accent); margin-top: 4px; }
+
+  /* ADHERENCE RING */
+  .adherence-ring-wrap { display: flex; align-items: center; gap: 24px; margin-bottom: 20px; }
+  .ring-container { position: relative; width: 110px; height: 110px; flex-shrink: 0; }
+  svg.ring { transform: rotate(-90deg); }
+  .ring-center-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+  .ring-pct { font-family: 'DM Serif Display', serif; font-size: 22px; }
+  .ring-sub { font-size: 10px; color: var(--muted); }
+  .streak-box { background: var(--taken-bg); border-radius: 10px; padding: 14px 18px; }
+  .streak-num { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--taken); }
+  .streak-label { font-size: 12px; color: var(--taken); }
+
+  /* TIMELINE */
+  .timeline { display: flex; flex-direction: column; gap: 8px; }
+  .dose-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    transition: all 0.15s;
+  }
+  .dose-item:hover { border-color: var(--accent); background: #fff; }
+  .dose-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .dose-dot.taken { background: var(--taken); }
+  .dose-dot.missed { background: var(--missed); }
+  .dose-dot.late { background: var(--late); }
+  .dose-dot.pending { background: var(--border); }
+  .dose-time { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--muted); min-width: 130px; }
+  .dose-drug { font-weight: 600; font-size: 14px; flex: 1; }
+  .dose-actions { display: flex; gap: 8px; }
+  .dose-btn {
+    padding: 5px 14px;
+    border-radius: 6px;
+    border: 1.5px solid;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .dose-btn.taken { border-color: var(--taken); color: var(--taken); background: transparent; }
+  .dose-btn.taken:hover, .dose-btn.taken.active { background: var(--taken); color: #fff; }
+  .dose-btn.late { border-color: var(--late); color: var(--late); background: transparent; }
+  .dose-btn.late:hover, .dose-btn.late.active { background: var(--late); color: #fff; }
+  .dose-btn.missed { border-color: var(--missed); color: var(--missed); background: transparent; }
+  .dose-btn.missed:hover, .dose-btn.missed.active { background: var(--missed); color: #fff; }
+
+  /* ALERTS */
+  .alert-box {
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border-left: 4px solid;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateX(-10px); } to { opacity:1; transform: translateX(0); } }
+  .alert-box.danger { background: var(--missed-bg); border-color: var(--missed); }
+  .alert-box.warning { background: var(--late-bg); border-color: var(--late); }
+  .alert-box.info { background: var(--taken-bg); border-color: var(--taken); }
+  .alert-icon { font-size: 18px; margin-top: 1px; }
+  .alert-text { flex: 1; }
+  .alert-text strong { font-size: 13px; display: block; }
+  .alert-text small { color: var(--muted); font-size: 12px; }
+
+  /* REPORT */
+  .report-section { margin-bottom: 24px; }
+  .report-section h3 { font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  .report-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .report-row:last-child { border-bottom: none; }
+
+  /* LOCK BADGE */
+  .locked-badge { background: #fef3c7; color: #92400e; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+
+  /* DARK MODE */
+  body.dark {
+    --bg: #0f0f12;
+    --surface: #1a1a22;
+    --surface2: #222230;
+    --border: #2e2e3e;
+    --text: #f0ede8;
+    --muted: #7a7a8a;
+    --taken-bg: #0d2b1e;
+    --missed-bg: #2b0d0d;
+    --late-bg: #2b1d0d;
+    --pending-bg: #1a1a22;
+    --shadow: 0 2px 16px rgba(0,0,0,0.3);
+  }
+  body.dark .header { background: #0a0a0d; }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--muted); }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 28px;
+    width: 440px;
+    max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    animation: modalIn 0.25s ease;
+  }
+  @keyframes modalIn { from { opacity:0; transform: scale(0.95) translateY(10px); } to { opacity:1; transform: scale(1) translateY(0); } }
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 20px; margin-bottom: 16px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+  /* PROGRESS BAR */
+  .progress-bar { background: var(--border); border-radius: 4px; height: 8px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.5s ease; }
+  .progress-fill.danger { background: var(--missed); }
+  .progress-fill.warning { background: var(--late); }
+
+  /* SECTION TITLE */
+  .section-title { font-family: 'DM Serif Display', serif; font-size: 22px; margin-bottom: 6px; }
+  .section-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+
+  /* TOOLTIP */
+  .tooltip { position: relative; cursor: help; }
+  .tooltip::after { content: attr(data-tip); position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 5px 10px; border-radius: 6px; font-size: 11px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 50; }
+  .tooltip:hover::after { opacity: 1; }
+
+  @media (max-width: 640px) {
+    .tabs, .page { padding: 12px 14px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .metrics-row { grid-template-columns: 1fr 1fr; }
+    .dose-item { flex-wrap: wrap; }
+    .dose-time { min-width: unset; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <div class="header-logo">Med<span>Track</span></div>
+  </div>
+  <span class="header-sub">Medication Adherence System</span>
+  <div class="header-right">
+    <div id="patientChip" style="font-size:13px;color:#aaa;"></div>
+    <button class="dark-toggle" onclick="toggleDark()">🌙 Dark</button>
+    <button class="btn btn-sm btn-outline" style="color:#fff;border-color:#555" onclick="resetAll()">↺ Reset</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('configure')">⚙️ Configure</button>
+  <button class="tab-btn" onclick="showTab('dashboard')">📊 Dashboard</button>
+  <button class="tab-btn" onclick="showTab('timeline')">🕐 Timeline</button>
+  <button class="tab-btn" onclick="showTab('alerts')">🚨 Alerts <span id="alertCount" style="background:var(--missed);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px;display:none">0</span></button>
+  <button class="tab-btn" onclick="showTab('report')">📋 Report</button>
+</div>
+
+<!-- CONFIGURE PAGE -->
+<div id="page-configure" class="page active">
+  <div class="section-title">Prescription Setup</div>
+  <p class="section-sub">Configure patient profile and medication details. Prescription locks once tracking begins.</p>
+
+  <div id="lockBanner" style="display:none" class="card" style="padding:14px">
+    <div class="locked-badge">🔒 Prescription Locked — Tracking Active</div>
+    <p style="font-size:13px;color:var(--muted);margin-top:8px">The prescription has been locked to maintain data integrity. Reset to start over.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">👤</span> Patient Profile</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Patient Name</label>
+        <input type="text" id="cfg-name" placeholder="e.g. John Doe">
+      </div>
+      <div class="form-group">
+        <label>Patient ID</label>
+        <input type="text" id="cfg-pid" placeholder="e.g. P-001">
+      </div>
+      <div class="form-group">
+        <label>Age</label>
+        <input type="number" id="cfg-age" placeholder="e.g. 42" min="1" max="120">
+      </div>
+      <div class="form-group">
+        <label>Caregiver Name (Optional)</label>
+        <input type="text" id="cfg-caregiver" placeholder="e.g. Jane Doe">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">💊</span> Medication Details</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Drug / Medicine Name</label>
+        <input type="text" id="cfg-drug" placeholder="e.g. Amoxicillin">
+      </div>
+      <div class="form-group">
+        <label>Dosage</label>
+        <input type="text" id="cfg-dosage" placeholder="e.g. 500mg">
+      </div>
+      <div class="form-group">
+        <label>Doses Per Day (Frequency)</label>
+        <select id="cfg-freq">
+          <option value="1">Once daily</option>
+          <option value="2">Twice daily</option>
+          <option value="3">Three times daily</option>
+          <option value="4">Four times daily</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Duration (Days)</label>
+        <input type="number" id="cfg-duration" placeholder="e.g. 7" min="1" max="365">
+      </div>
+      <div class="form-group">
+        <label>Start Date</label>
+        <input type="date" id="cfg-startdate">
+      </div>
+      <div class="form-group">
+        <label>First Dose Time</label>
+        <input type="time" id="cfg-starttime">
+      </div>
+      <div class="form-group full">
+        <label>Instructions</label>
+        <input type="text" id="cfg-instructions" placeholder="e.g. Take after meals with water">
+      </div>
+    </div>
+    <div style="margin-top:18px;display:flex;gap:12px;align-items:center">
+      <button class="btn btn-primary" onclick="startTracking()">▶ Start Tracking</button>
+      <span id="cfg-error" style="color:var(--missed);font-size:13px;"></span>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div id="page-dashboard" class="page">
+  <div class="section-title">Live Dashboard</div>
+  <p class="section-sub">Real-time adherence tracking and dose status overview.</p>
+
+  <div id="dash-no-prescription" class="card empty-state">
+    <div class="empty-icon">💊</div>
+    <p>No prescription configured yet.<br>Go to <strong>Configure</strong> to set up tracking.</p>
+  </div>
+
+  <div id="dash-content" style="display:none">
+    <div class="metrics-row">
+      <div class="metric-card green">
+        <div class="metric-num" id="m-taken">0</div>
+        <div class="metric-label">Taken</div>
+      </div>
+      <div class="metric-card red">
+        <div class="metric-num" id="m-missed">0</div>
+        <div class="metric-label">Missed</div>
+      </div>
+      <div class="metric-card orange">
+        <div class="metric-num" id="m-late">0</div>
+        <div class="metric-label">Late</div>
+      </div>
+      <div class="metric-card blue">
+        <div class="metric-num" id="m-pending">0</div>
+        <div class="metric-label">Pending</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px">
+      <!-- Adherence ring -->
+      <div class="card" style="display:flex;align-items:center;gap:24px;padding:20px">
+        <div class="ring-container">
+          <svg class="ring" width="110" height="110" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="46" fill="none" stroke="var(--border)" stroke-width="10"/>
+            <circle id="ring-circle" cx="55" cy="55" r="46" fill="none" stroke="var(--accent)" stroke-width="10"
+              stroke-dasharray="289" stroke-dashoffset="289" stroke-linecap="round" style="transition:stroke-dashoffset 0.6s ease"/>
+          </svg>
+          <div class="ring-center-text">
+            <div class="ring-pct" id="ring-pct">0%</div>
+            <div class="ring-sub">adherence</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:4px">Overall Adherence</div>
+          <div class="progress-bar" style="width:160px"><div class="progress-fill" id="adh-bar" style="width:0%"></div></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px" id="adh-label">—</div>
+        </div>
+      </div>
+      <!-- Streak -->
+      <div class="card" style="padding:20px">
+        <div style="font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:14px">Streak & Progress</div>
+        <div style="display:flex;gap:20px">
+          <div class="streak-box">
+            <div class="streak-num" id="streak-num">0</div>
+            <div class="streak-label">🔥 On-time streak</div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Total doses</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:20px" id="total-doses">—</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:8px">Days remaining</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:20px" id="days-remaining">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's Doses -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📅</span> Today's Doses</div>
+      <div id="today-timeline" class="timeline"></div>
+    </div>
+
+    <!-- Upcoming -->
+    <div class="card">
+      <div class="card-title"><span class="icon">⏰</span> Upcoming Doses</div>
+      <div id="upcoming-timeline" class="timeline"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TIMELINE PAGE -->
+<div id="page-timeline" class="page">
+  <div class="section-title">Full Timeline</div>
+  <p class="section-sub">Complete chronological dose history with status markers.</p>
+  <div id="timeline-no-prescription" class="card empty-state">
+    <div class="empty-icon">🕐</div>
+    <p>No data yet. Configure and start tracking first.</p>
+  </div>
+  <div id="timeline-content" style="display:none">
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <button class="btn btn-outline btn-sm" onclick="filterTimeline('all')">All</button>
+      <button class="btn btn-outline btn-sm" onclick="filterTimeline('taken')">✅ Taken</button>
+      <button class="btn btn-outline btn-sm" onclick="filterTimeline('missed')">❌ Missed</button>
+      <button class="btn btn-outline btn-sm" onclick="filterTimeline('late')">⏱ Late</button>
+      <button class="btn btn-outline btn-sm" onclick="filterTimeline('pending')">⏳ Pending</button>
+    </div>
+    <div id="full-timeline" class="timeline"></div>
+  </div>
+</div>
+
+<!-- ALERTS PAGE -->
+<div id="page-alerts" class="page">
+  <div class="section-title">Safety Alerts</div>
+  <p class="section-sub">Risk detection — consecutive misses, overdoses, and delay patterns.</p>
+  <div id="alerts-container">
+    <div class="card empty-state">
+      <div class="empty-icon">✅</div>
+      <p>No alerts. All clear!</p>
+    </div>
+  </div>
+</div>
+
+<!-- REPORT PAGE -->
+<div id="page-report" class="page">
+  <div class="section-title">Summary Report</div>
+  <p class="section-sub">Structured overview of adherence metrics and dose history.</p>
+  <div id="report-no-prescription" class="card empty-state">
+    <div class="empty-icon">📋</div>
+    <p>No data yet.</p>
+  </div>
+  <div id="report-content" style="display:none">
+    <div class="card">
+      <div class="card-title"><span class="icon">👤</span> Patient Information</div>
+      <div id="report-patient"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">💊</span> Prescription Summary</div>
+      <div id="report-prescription"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> Adherence Metrics</div>
+      <div id="report-metrics"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">🚨</span> Alert History</div>
+      <div id="report-alerts"></div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="printReport()">🖨 Print Report</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Log Dose -->
+<div class="modal-overlay" id="logModal">
+  <div class="modal">
+    <div class="modal-title">Log Dose</div>
+    <div id="modal-dose-info" style="background:var(--surface2);border-radius:8px;padding:14px;margin-bottom:16px;font-size:14px"></div>
+    <div class="form-group">
+      <label>Actual amount taken</label>
+      <input type="text" id="modal-amount" placeholder="e.g. 500mg (leave blank if standard)">
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label>Reason / Note (optional)</label>
+      <input type="text" id="modal-reason" placeholder="e.g. Forgot, Felt sick">
+    </div>
+    <div class="modal-actions">
+      <button class="dose-btn taken" onclick="confirmLog('taken')">✓ Taken</button>
+      <button class="dose-btn late" onclick="confirmLog('late')">⏱ Late</button>
+      <button class="dose-btn missed" onclick="confirmLog('missed')">✗ Missed</button>
+      <button class="btn btn-outline btn-sm" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================================================================
+// STATE
+// ================================================================
+let state = {
+  patient: null,
+  prescription: null,
+  schedule: [],
+  logs: [],
+  alerts: [],
+  locked: false
+};
+
+let activeDoseId = null;
+let timelineFilter = 'all';
+
+// ================================================================
+// PERSISTENCE
+// ================================================================
+function saveState() {
+  try { localStorage.setItem('medtrack_state', JSON.stringify(state)); } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('medtrack_state');
+    if (s) {
+      const parsed = JSON.parse(s);
+      // Restore Date objects
+      if (parsed.schedule) {
+        parsed.schedule = parsed.schedule.map(d => ({ ...d, time: new Date(d.time) }));
+      }
+      if (parsed.logs) {
+        parsed.logs = parsed.logs.map(l => ({ ...l, time: new Date(l.time) }));
+      }
+      state = parsed;
+    }
+  } catch(e) { state = { patient:null, prescription:null, schedule:[], logs:[], alerts:[], locked:false }; }
+}
+
+function resetAll() {
+  if (!confirm('Reset all data? This cannot be undone.')) return;
+  state = { patient:null, prescription:null, schedule:[], logs:[], alerts:[], locked:false };
+  saveState();
+  location.reload();
+}
+
+// ================================================================
+// INIT
+// ================================================================
+loadState();
+document.addEventListener('DOMContentLoaded', () => {
+  // Set today as default start date
+  const today = new Date().toISOString().split('T')[0];
+  const timeNow = new Date().toTimeString().slice(0,5);
+  if (document.getElementById('cfg-startdate')) {
+    document.getElementById('cfg-startdate').value = today;
+    document.getElementById('cfg-starttime').value = timeNow;
+  }
+  restoreForm();
+  renderAll();
+});
+
+// ================================================================
+// TABS
+// ================================================================
+function showTab(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+  renderAll();
+}
+
+// ================================================================
+// CONFIGURE & START TRACKING
+// ================================================================
+function restoreForm() {
+  if (!state.patient || !state.prescription) return;
+  const f = (id, val) => { const el = document.getElementById(id); if(el) { el.value = val; el.disabled = state.locked; } };
+  f('cfg-name', state.patient.name);
+  f('cfg-pid', state.patient.pid);
+  f('cfg-age', state.patient.age);
+  f('cfg-caregiver', state.patient.caregiver || '');
+  f('cfg-drug', state.prescription.drug);
+  f('cfg-dosage', state.prescription.dosage);
+  f('cfg-freq', state.prescription.frequency);
+  f('cfg-duration', state.prescription.duration);
+  f('cfg-startdate', state.prescription.startDate);
+  f('cfg-starttime', state.prescription.startTime);
+  f('cfg-instructions', state.prescription.instructions);
+  if (state.locked) {
+    document.getElementById('lockBanner').style.display = 'block';
+    document.querySelectorAll('.btn-primary').forEach(b => b.disabled = true);
+  }
+  updatePatientChip();
+}
+
+function startTracking() {
+  const err = document.getElementById('cfg-error');
+  err.textContent = '';
+
+  const name = document.getElementById('cfg-name').value.trim();
+  const pid = document.getElementById('cfg-pid').value.trim();
+  const age = document.getElementById('cfg-age').value.trim();
+  const drug = document.getElementById('cfg-drug').value.trim();
+  const dosage = document.getElementById('cfg-dosage').value.trim();
+  const freq = parseInt(document.getElementById('cfg-freq').value);
+  const duration = parseInt(document.getElementById('cfg-duration').value);
+  const startDate = document.getElementById('cfg-startdate').value;
+  const startTime = document.getElementById('cfg-starttime').value;
+  const instructions = document.getElementById('cfg-instructions').value.trim();
+
+  if (!name || !drug || !dosage || !freq || !duration || !startDate || !startTime) {
+    err.textContent = '⚠ Please fill all required fields.';
+    return;
+  }
+  if (isNaN(duration) || duration < 1 || duration > 365) {
+    err.textContent = '⚠ Duration must be between 1 and 365 days.';
+    return;
+  }
+
+  state.patient = { name, pid, age, caregiver: document.getElementById('cfg-caregiver').value.trim() };
+  state.prescription = { drug, dosage, frequency: freq, duration, startDate, startTime, instructions };
+  state.locked = true;
+  state.schedule = generateSchedule(freq, duration, startDate, startTime);
+  state.logs = [];
+  state.alerts = [];
+
+  saveState();
+  restoreForm();
+  renderAll();
+  updatePatientChip();
+
+  // Switch to dashboard
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-dashboard').classList.add('active');
+  document.querySelectorAll('.tab-btn')[1].classList.add('active');
+}
+
+function updatePatientChip() {
+  const chip = document.getElementById('patientChip');
+  if (state.patient) chip.textContent = '👤 ' + state.patient.name;
+}
+
+// ================================================================
+// SCHEDULE GENERATION
+// ================================================================
+function generateSchedule(freq, days, startDateStr, startTimeStr) {
+  const schedule = [];
+  const [sh, sm] = startTimeStr.split(':').map(Number);
+  const [sy, smo, sd] = startDateStr.split('-').map(Number);
+  const start = new Date(sy, smo - 1, sd, sh, sm, 0, 0);
+  const total = freq * days;
+  const intervalHours = 24 / freq;
+
+  for (let i = 0; i < total; i++) {
+    const doseTime = new Date(start.getTime() + i * intervalHours * 3600000);
+    schedule.push({
+      id: 'dose_' + i,
+      time: doseTime,
+      status: 'pending',
+      amount: null,
+      reason: null,
+      loggedAt: null
+    });
+  }
+  return schedule;
+}
+
+// ================================================================
+// DOSE LOGGING
+// ================================================================
+function openLogModal(doseId) {
+  if (!state.locked) return;
+  const dose = state.schedule.find(d => d.id === doseId);
+  if (!dose) return;
+  activeDoseId = doseId;
+  document.getElementById('modal-dose-info').innerHTML = `
+    <strong>${state.prescription.drug}</strong> — ${state.prescription.dosage}<br>
+    <span style="color:var(--muted);font-size:12px">Scheduled: ${formatDT(dose.time)}</span><br>
+    <span style="color:var(--muted);font-size:12px">Instructions: ${state.prescription.instructions || 'None'}</span>
+  `;
+  document.getElementById('modal-amount').value = '';
+  document.getElementById('modal-reason').value = '';
+  document.getElementById('logModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('logModal').classList.remove('open');
+  activeDoseId = null;
+}
+
+function confirmLog(status) {
+  if (!activeDoseId) return;
+  const amount = document.getElementById('modal-amount').value.trim();
+  const reason = document.getElementById('modal-reason').value.trim();
+  logDose(activeDoseId, status, amount, reason);
+  closeModal();
+}
+
+function logDose(id, status, amount, reason) {
+  const dose = state.schedule.find(d => d.id === id);
+  if (!dose) return;
+  dose.status = status;
+  dose.amount = amount || state.prescription.dosage;
+  dose.reason = reason || '';
+  dose.loggedAt = new Date();
+
+  state.logs.push({ dose: id, status, time: new Date(), amount: dose.amount, reason: dose.reason });
+
+  detectRisks();
+  saveState();
+  renderAll();
+}
+
+// ================================================================
+// RISK DETECTION
+// ================================================================
+function detectRisks() {
+  // 3 consecutive misses
+  const logged = state.schedule.filter(d => d.status !== 'pending');
+  const last3 = logged.slice(-3);
+  if (last3.length === 3 && last3.every(d => d.status === 'missed')) {
+    addAlert('danger', '⚠ 3 Consecutive Missed Doses', 'Patient has missed 3 doses in a row. Caregiver notification recommended.');
+  }
+
+  // 5 consecutive misses
+  const last5 = logged.slice(-5);
+  if (last5.length === 5 && last5.every(d => d.status === 'missed')) {
+    addAlert('danger', '🚨 Critical: 5 Consecutive Missed Doses', 'Immediate intervention required. Patient has missed 5 consecutive doses.');
+  }
+
+  // Repeated delay pattern: 3+ late in last 5
+  const late3 = logged.slice(-5).filter(d => d.status === 'late').length;
+  if (late3 >= 3 && !state.alerts.some(a => a.msg.includes('Repeated Delay'))) {
+    addAlert('warning', '⏱ Repeated Delay Pattern Detected', '3 or more late doses in the last 5 logged. Consider adjusting schedule.');
+  }
+
+  // Missed rate > 50%
+  const totalLogged = logged.length;
+  const missedCount = logged.filter(d => d.status === 'missed').length;
+  if (totalLogged >= 4 && (missedCount / totalLogged) > 0.5) {
+    addAlert('warning', '📉 Low Adherence Warning', `Missed ${missedCount} of ${totalLogged} logged doses (${Math.round(missedCount/totalLogged*100)}%).`);
+  }
+
+  // Update alert badge
+  const count = state.alerts.length;
+  const badge = document.getElementById('alertCount');
+  if (count > 0) { badge.style.display = 'inline'; badge.textContent = count; }
+  else badge.style.display = 'none';
+}
+
+function addAlert(type, msg, sub) {
+  // Avoid duplicate identical alerts
+  if (state.alerts.some(a => a.msg === msg)) return;
+  state.alerts.push({ type, msg, sub, time: new Date() });
+}
+
+// ================================================================
+// RENDER ALL
+// ================================================================
+function renderAll() {
+  renderDashboard();
+  renderTimeline();
+  renderAlerts();
+  renderReport();
+  const count = state.alerts.length;
+  const badge = document.getElementById('alertCount');
+  if (count > 0) { badge.style.display = 'inline'; badge.textContent = count; }
+  else badge.style.display = 'none';
+}
+
+// ================================================================
+// DASHBOARD RENDER
+// ================================================================
+function renderDashboard() {
+  if (!state.prescription) {
+    document.getElementById('dash-no-prescription').style.display = '';
+    document.getElementById('dash-content').style.display = 'none';
+    return;
+  }
+  document.getElementById('dash-no-prescription').style.display = 'none';
+  document.getElementById('dash-content').style.display = '';
+
+  const taken = state.schedule.filter(d => d.status === 'taken').length;
+  const missed = state.schedule.filter(d => d.status === 'missed').length;
+  const late = state.schedule.filter(d => d.status === 'late').length;
+  const pending = state.schedule.filter(d => d.status === 'pending').length;
+  const total = state.schedule.length;
+  const logged = taken + missed + late;
+  const pct = logged > 0 ? Math.round((taken / (taken + missed + late)) * 100) : 0;
+
+  document.getElementById('m-taken').textContent = taken;
+  document.getElementById('m-missed').textContent = missed;
+  document.getElementById('m-late').textContent = late;
+  document.getElementById('m-pending').textContent = pending;
+
+  // Ring
+  const circumference = 289;
+  const offset = circumference - (pct / 100) * circumference;
+  document.getElementById('ring-circle').style.strokeDashoffset = offset;
+  document.getElementById('ring-circle').style.stroke = pct >= 80 ? 'var(--taken)' : pct >= 50 ? 'var(--late)' : 'var(--missed)';
+  document.getElementById('ring-pct').textContent = pct + '%';
+  document.getElementById('adh-bar').style.width = pct + '%';
+  document.getElementById('adh-bar').className = 'progress-fill' + (pct >= 80 ? '' : pct >= 50 ? ' warning' : ' danger');
+  document.getElementById('adh-label').textContent = pct >= 80 ? '🌟 Excellent adherence' : pct >= 60 ? '👍 Good adherence' : pct >= 40 ? '⚠ Fair adherence' : '🚨 Poor adherence';
+
+  // Streak
+  let streak = 0;
+  for (let i = state.schedule.length - 1; i >= 0; i--) {
+    if (state.schedule[i].status === 'taken') streak++;
+    else if (state.schedule[i].status !== 'pending') break;
+    else break;
+  }
+  document.getElementById('streak-num').textContent = streak;
+  document.getElementById('total-doses').textContent = total;
+
+  const now = new Date();
+  const endDate = state.schedule.length > 0 ? new Date(state.schedule[state.schedule.length - 1].time) : now;
+  const daysLeft = Math.max(0, Math.ceil((endDate - now) / 86400000));
+  document.getElementById('days-remaining').textContent = daysLeft;
+
+  // Today's doses
+  const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+  const todayEnd = new Date(); todayEnd.setHours(23,59,59,999);
+  const todayDoses = state.schedule.filter(d => new Date(d.time) >= todayStart && new Date(d.time) <= todayEnd);
+  renderDoseList('today-timeline', todayDoses, true);
+
+  // Upcoming
+  const upcoming = state.schedule.filter(d => new Date(d.time) > now && d.status === 'pending').slice(0, 5);
+  renderDoseList('upcoming-timeline', upcoming, false);
+}
+
+function renderDoseList(containerId, doses, showActions) {
+  const container = document.getElementById(containerId);
+  if (doses.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px">No doses to show.</div>';
+    return;
+  }
+  container.innerHTML = doses.map(d => `
+    <div class="dose-item">
+      <div class="dose-dot ${d.status}"></div>
+      <div class="dose-time">${formatDT(d.time)}</div>
+      <div class="dose-drug">${state.prescription.drug} <span style="font-weight:400;color:var(--muted)">${state.prescription.dosage}</span></div>
+      <span class="badge badge-${d.status}">${d.status}</span>
+      ${showActions && d.status === 'pending' ? `
+        <div class="dose-actions">
+          <button class="dose-btn taken" onclick="quickLog('${d.id}','taken')">✓ Taken</button>
+          <button class="dose-btn late" onclick="quickLog('${d.id}','late')">⏱ Late</button>
+          <button class="dose-btn missed" onclick="quickLog('${d.id}','missed')">✗ Missed</button>
+        </div>
+      ` : showActions && d.status !== 'pending' ? `
+        <div class="dose-actions">
+          <button class="dose-btn ${d.status}" onclick="openLogModal('${d.id}')" style="font-size:11px">✏ Edit</button>
+        </div>
+      ` : ''}
+      ${d.reason ? `<span style="font-size:11px;color:var(--muted)">Note: ${d.reason}</span>` : ''}
+    </div>
+  `).join('');
+}
+
+function quickLog(id, status) {
+  logDose(id, status, '', '');
+}
+
+// ================================================================
+// TIMELINE RENDER
+// ================================================================
+function filterTimeline(f) {
+  timelineFilter = f;
+  renderTimeline();
+}
+
+function renderTimeline() {
+  if (!state.prescription) {
+    document.getElementById('timeline-no-prescription').style.display = '';
+    document.getElementById('timeline-content').style.display = 'none';
+    return;
+  }
+  document.getElementById('timeline-no-prescription').style.display = 'none';
+  document.getElementById('timeline-content').style.display = '';
+
+  let doses = state.schedule;
+  if (timelineFilter !== 'all') doses = doses.filter(d => d.status === timelineFilter);
+
+  const container = document.getElementById('full-timeline');
+  if (doses.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px">No doses match this filter.</div>';
+    return;
+  }
+
+  container.innerHTML = doses.map(d => `
+    <div class="dose-item">
+      <div class="dose-dot ${d.status}"></div>
+      <div class="dose-time">${formatDT(d.time)}</div>
+      <div class="dose-drug">
+        ${state.prescription.drug} <span style="font-weight:400;color:var(--muted)">${d.amount || state.prescription.dosage}</span>
+        ${d.loggedAt ? `<br><span style="font-size:11px;color:var(--muted)">Logged: ${formatDT(d.loggedAt)}</span>` : ''}
+      </div>
+      <span class="badge badge-${d.status}">${d.status}</span>
+      ${d.status === 'pending' ? `
+        <div class="dose-actions">
+          <button class="dose-btn taken" onclick="quickLog('${d.id}','taken')">✓</button>
+          <button class="dose-btn late" onclick="quickLog('${d.id}','late')">⏱</button>
+          <button class="dose-btn missed" onclick="quickLog('${d.id}','missed')">✗</button>
+        </div>
+      ` : `
+        <button class="dose-btn ${d.status}" onclick="openLogModal('${d.id}')" style="font-size:11px">✏ Edit</button>
+      `}
+      ${d.reason ? `<span style="font-size:11px;color:var(--muted);width:100%;margin-top:4px">📝 ${d.reason}</span>` : ''}
+    </div>
+  `).join('');
+}
+
+// ================================================================
+// ALERTS RENDER
+// ================================================================
+function renderAlerts() {
+  const container = document.getElementById('alerts-container');
+  if (state.alerts.length === 0) {
+    container.innerHTML = '<div class="card empty-state"><div class="empty-icon">✅</div><p>No alerts. All clear!</p></div>';
+    return;
+  }
+  container.innerHTML = state.alerts.map(a => `
+    <div class="alert-box ${a.type}">
+      <div class="alert-icon">${a.type === 'danger' ? '🚨' : a.type === 'warning' ? '⚠️' : 'ℹ️'}</div>
+      <div class="alert-text">
+        <strong>${a.msg}</strong>
+        <small>${a.sub}</small>
+        <small style="display:block;margin-top:4px">${a.time ? new Date(a.time).toLocaleString() : ''}</small>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ================================================================
+// REPORT RENDER
+// ================================================================
+function renderReport() {
+  if (!state.prescription) {
+    document.getElementById('report-no-prescription').style.display = '';
+    document.getElementById('report-content').style.display = 'none';
+    return;
+  }
+  document.getElementById('report-no-prescription').style.display = 'none';
+  document.getElementById('report-content').style.display = '';
+
+  const p = state.patient;
+  document.getElementById('report-patient').innerHTML = [
+    ['Name', p.name], ['Patient ID', p.pid || '—'], ['Age', p.age || '—'], ['Caregiver', p.caregiver || '—']
+  ].map(([k, v]) => `<div class="report-row"><span>${k}</span><strong>${v}</strong></div>`).join('');
+
+  const rx = state.prescription;
+  document.getElementById('report-prescription').innerHTML = [
+    ['Drug', rx.drug], ['Dosage', rx.dosage],
+    ['Frequency', rx.frequency + 'x daily'], ['Duration', rx.duration + ' days'],
+    ['Start Date', rx.startDate], ['First Dose Time', rx.startTime],
+    ['Instructions', rx.instructions || '—']
+  ].map(([k, v]) => `<div class="report-row"><span>${k}</span><strong>${v}</strong></div>`).join('');
+
+  const taken = state.schedule.filter(d => d.status === 'taken').length;
+  const missed = state.schedule.filter(d => d.status === 'missed').length;
+  const late = state.schedule.filter(d => d.status === 'late').length;
+  const total = state.schedule.length;
+  const logged = taken + missed + late;
+  const pct = logged > 0 ? Math.round((taken / logged) * 100) : 0;
+  document.getElementById('report-metrics').innerHTML = [
+    ['Total Scheduled Doses', total],
+    ['Taken', taken],
+    ['Missed', missed],
+    ['Late', late],
+    ['Pending', total - logged],
+    ['Overall Adherence', pct + '%'],
+    ['Total Alerts', state.alerts.length]
+  ].map(([k, v]) => `<div class="report-row"><span>${k}</span><strong>${v}</strong></div>`).join('');
+
+  const alertsHtml = state.alerts.length === 0
+    ? '<div style="color:var(--muted);font-size:13px">No alerts recorded.</div>'
+    : state.alerts.map(a => `<div class="report-row"><span>${a.msg}</span><strong style="font-size:11px;color:var(--muted)">${a.time ? new Date(a.time).toLocaleDateString() : ''}</strong></div>`).join('');
+  document.getElementById('report-alerts').innerHTML = alertsHtml;
+}
+
+// ================================================================
+// UTILS
+// ================================================================
+function formatDT(dt) {
+  if (!dt) return '—';
+  const d = new Date(dt);
+  return d.toLocaleDateString('en-GB', { day:'2-digit', month:'short' }) + ' ' +
+    d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+}
+
+function toggleDark() {
+  document.body.classList.toggle('dark');
+  const btn = document.querySelector('.dark-toggle');
+  btn.textContent = document.body.classList.contains('dark') ? '☀ Light' : '🌙 Dark';
+}
+
+function printReport() {
+  window.print();
+}
+</script>
+</body>
+</html>
